@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Tech Company Map — Photonics · Infra · Semi</title>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #1a1d26;
+    --border: #252836;
+    --accent-photo: #7c6af7;
+    --accent-infra: #2dd4bf;
+    --accent-semi: #f97316;
+    --text: #e2e4ee;
+    --muted: #6b7280;
+    --tag-bg: #1e2030;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  /* ── Header ── */
+  header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .logo h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.3px; }
+  .logo p  { font-size: .8rem; color: var(--muted); }
+  .header-stats {
+    display: flex;
+    gap: 24px;
+  }
+  .stat { text-align: center; }
+  .stat .val { font-size: 1.4rem; font-weight: 700; }
+  .stat .lbl { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  /* ── Controls ── */
+  .controls {
+    padding: 16px 32px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  #search {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px 8px 34px;
+    color: var(--text);
+    font-size: .875rem;
+    outline: none;
+    transition: border-color .15s;
+  }
+  #search:focus { border-color: var(--accent-photo); }
+  .tabs { display: flex; gap: 4px; }
+  .tab {
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: var(--surface2);
+    color: var(--muted);
+    transition: all .15s;
+    user-select: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active-all    { background: #1e2030; color: var(--text); border-color: var(--border); }
+  .tab.active-photo  { background: #1e1c3a; color: var(--accent-photo); border-color: var(--accent-photo); }
+  .tab.active-infra  { background: #0e2d2a; color: var(--accent-infra); border-color: var(--accent-infra); }
+  .tab.active-semi   { background: #2d1a0e; color: var(--accent-semi); border-color: var(--accent-semi); }
+  .sort-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    color: var(--text);
+    font-size: .8rem;
+    outline: none;
+    cursor: pointer;
+  }
+  /* ── Grid ── */
+  .grid-wrap { padding: 24px 32px; }
+  .count { font-size: .8rem; color: var(--muted); margin-bottom: 16px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: border-color .15s, transform .1s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    border-radius: 12px 12px 0 0;
+  }
+  .card[data-sector="photonics"]::before { background: var(--accent-photo); }
+  .card[data-sector="infra"]::before    { background: var(--accent-infra); }
+  .card[data-sector="semi"]::before     { background: var(--accent-semi); }
+  .card:hover { border-color: #3a3f55; transform: translateY(-2px); }
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .card-name { font-size: 1rem; font-weight: 700; }
+  .card-sub  { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: .7rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-photonics { background: #1e1c3a; color: var(--accent-photo); }
+  .badge-infra     { background: #0e2d2a; color: var(--accent-infra); }
+  .badge-semi      { background: #2d1a0e; color: var(--accent-semi); }
+  .card-desc { font-size: .8rem; color: #9ca3af; line-height: 1.5; margin-bottom: 14px; }
+  /* Score bar */
+  .scores { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .score-item label { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 4px; }
+  .bar-track { height: 4px; background: var(--surface2); border-radius: 4px; }
+  .bar-fill  { height: 4px; border-radius: 4px; transition: width .3s; }
+  .bar-fill.momentum { background: var(--accent-photo); }
+  .bar-fill.moat     { background: var(--accent-semi); }
+  .bar-fill.market   { background: var(--accent-infra); }
+  .score-val { font-size: .75rem; font-weight: 600; margin-top: 3px; }
+  /* Meta row */
+  .meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .meta-item { font-size: .72rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .meta-item span { color: var(--text); font-weight: 500; }
+  /* Tags */
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: .68rem;
+    color: #9ca3af;
+  }
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    max-width: 640px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    position: relative;
+  }
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px 10px;
+    font-size: .8rem;
+    transition: color .15s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-header { margin-bottom: 20px; }
+  .modal-name { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
+  .modal-tagline { color: var(--muted); font-size: .875rem; }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section h3 { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; }
+  .modal-section p { font-size: .875rem; color: #9ca3af; line-height: 1.6; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .detail-cell { background: var(--surface2); border-radius: 8px; padding: 12px; }
+  .detail-cell .d-lbl { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .detail-cell .d-val { font-size: .9rem; font-weight: 600; }
+  .big-scores { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .big-score { background: var(--surface2); border-radius: 10px; padding: 14px; text-align: center; }
+  .big-score .bs-val { font-size: 1.6rem; font-weight: 800; }
+  .big-score .bs-lbl { font-size: .7rem; color: var(--muted); margin-top: 2px; }
+  .bs-momentum .bs-val { color: var(--accent-photo); }
+  .bs-moat     .bs-val { color: var(--accent-semi); }
+  .bs-market   .bs-val { color: var(--accent-infra); }
+  .investors-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .inv-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: .75rem; }
+  /* empty state */
+  .empty { text-align: center; padding: 80px 0; color: var(--muted); }
+  .empty p { font-size: .875rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <h1>AI Company Map</h1>
+    <p>Photonics · Infrastructure · Semiconductors</p>
+  </div>
+  <div class="header-stats">
+    <div class="stat"><div class="val" id="stat-total">—</div><div class="lbl">Companies</div></div>
+    <div class="stat"><div class="val" id="stat-funding">—</div><div class="lbl">Total Funding</div></div>
+    <div class="stat"><div class="val" id="stat-avg">—</div><div class="lbl">Avg Score</div></div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="search-wrap">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <input id="search" type="text" placeholder="Search companies, tech, investors…" />
+  </div>
+  <div class="tabs">
+    <div class="tab active-all" data-filter="all">All</div>
+    <div class="tab" data-filter="photonics">Photonics</div>
+    <div class="tab" data-filter="infra">Infra</div>
+    <div class="tab" data-filter="semi">Semi</div>
+  </div>
+  <select class="sort-select" id="sort">
+    <option value="score">Sort: Overall Score</option>
+    <option value="name">Sort: Name</option>
+    <option value="funding">Sort: Funding</option>
+    <option value="momentum">Sort: Momentum</option>
+    <option value="moat">Sort: Moat</option>
+  </select>
+</div>
+
+<div class="grid-wrap">
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modal-close">✕ Close</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const COMPANIES = [
+  // ── PHOTONICS ──────────────────────────────────────────────────────────────
+  {
+    id: 1,
+    name: "LightMatter",
+    tagline: "Photonic computing interconnects & processors",
+    sector: "photonics",
+    founded: 2017,
+    stage: "Series C",
+    funding: 845,
+    hq: "Boston, MA",
+    desc: "Building photonic chips that use light instead of electricity for matrix multiplication in AI workloads, achieving dramatic power and latency reductions.",
+    thesis: "Light-speed matrix math in silicon photonics eliminates the von Neumann memory bottleneck. Their Passage interconnect fabric enables scale-out AI clusters with photonic bandwidth at copper-like density.",
+    tech: ["Silicon Photonics", "Photonic Matrix Multiply", "Passage Interconnect", "Analog Computing"],
+    investors: ["Google", "Spark Capital", "GV", "Fidelity"],
+    momentum: 9, moat: 8, market: 9,
+    keyMetric: "100× energy reduction vs CMOS for matrix ops",
+    risks: "Manufacturing yield at scale; ecosystem lock-in challenge vs NVIDIA NVLink",
+    catalysts: "Hyperscaler interconnect deals; AI training power crisis",
+  },
+  {
+    id: 2,
+    name: "Ayar Labs",
+    tagline: "Optical I/O for chiplets and AI accelerators",
+    sector: "photonics",
+    founded: 2015,
+    stage: "Series C",
+    funding: 130,
+    hq: "Santa Clara, CA",
+    desc: "Embeds optical I/O directly into chips to replace high-bandwidth copper interconnects, enabling chiplet-based AI systems with terabit-scale bandwidth.",
+    thesis: "Copper I/O is the next bottleneck after compute. TeraPHY optical I/O chiplets integrate with standard CMOS processes and enable disaggregated AI infrastructure.",
+    tech: ["TeraPHY Optical I/O", "WDM", "Chiplet Integration", "In-Package Optics"],
+    investors: ["Intel Capital", "Nvidia", "GlobalFoundries", "Lockheed Martin"],
+    momentum: 7, moat: 9, market: 8,
+    keyMetric: "4 Tbps/mm² bandwidth density",
+    risks: "Co-design dependency on foundry partners; long customer qualification cycles",
+    catalysts: "UCIe adoption; DARPA contracts; HPC cluster refresh cycles",
+  },
+  {
+    id: 3,
+    name: "Celestial AI",
+    tagline: "Photonic Fabric for memory-bandwidth-bound AI",
+    sector: "photonics",
+    founded: 2020,
+    stage: "Series B",
+    funding: 155,
+    hq: "Santa Clara, CA",
+    desc: "Photonic Fabric architecture connects distributed memory pools to AI accelerators via optical interconnects, solving the memory wall for large model inference.",
+    thesis: "LLM inference is memory-bandwidth-limited. Optical disaggregation lets AI accelerators access 10-100× more memory at line-rate, making trillion-parameter models economically viable.",
+    tech: ["Photonic Fabric", "WDM Optical Interconnect", "Disaggregated Memory", "DRAM Pooling"],
+    investors: ["Radical Ventures", "Playground Global", "Samsung Ventures"],
+    momentum: 8, moat: 7, market: 9,
+    keyMetric: "10 Pb/s aggregate memory bandwidth",
+    risks: "Systems integration complexity; competing solutions from HBM vendors",
+    catalysts: "Inference cost crisis for frontier models; hyperscaler memory disaggregation push",
+  },
+  {
+    id: 4,
+    name: "Luminous Computing",
+    tagline: "Photonic AI supercomputer",
+    sector: "photonics",
+    founded: 2018,
+    stage: "Series B",
+    funding: 115,
+    hq: "Sunnyvale, CA",
+    desc: "Designing photonic AI chips that natively perform tensor operations in optical domain, targeting 100× efficiency gains over GPU-based training.",
+    thesis: "Near-term AI scaling runs into physics limits of CMOS. Optical neural network hardware offers a fundamentally different scaling vector that sidesteps the power wall.",
+    tech: ["Optical Neural Networks", "Photonic Tensor Core", "Coherent Optical Computing"],
+    investors: ["Microsoft", "Bill Gates", "Gigafund"],
+    momentum: 6, moat: 7, market: 8,
+    keyMetric: "TOPS/W target: 1000× vs H100",
+    risks: "Product timeline slippage; accuracy of analog optical computation",
+    catalysts: "AI power constraints forcing hyperscalers to explore alternatives",
+  },
+  {
+    id: 5,
+    name: "HyperLight",
+    tagline: "Thin-film lithium niobate photonic chips",
+    sector: "photonics",
+    founded: 2019,
+    stage: "Series A",
+    funding: 45,
+    hq: "Cambridge, MA",
+    desc: "Fabricates ultra-low-loss thin-film lithium niobate modulators for coherent optical interconnects in AI data centers and quantum computing.",
+    thesis: "TFLN enables GHz-bandwidth, sub-volt optical modulators that are an order of magnitude better than silicon photonics. Critical enabler for next-gen optical I/O.",
+    tech: ["Thin-Film LiNbO₃", "Electro-Optic Modulators", "Coherent Optics", "Quantum Photonics"],
+    investors: ["The Engine", "DARPA", "Air Force Research Lab"],
+    momentum: 6, moat: 8, market: 7,
+    keyMetric: "100 GHz EO bandwidth on-chip",
+    risks: "Niche foundry process; limited wafer supply",
+    catalysts: "Coherent datacenter interconnects; quantum networking buildout",
+  },
+
+  // ── INFRA ──────────────────────────────────────────────────────────────────
+  {
+    id: 6,
+    name: "CoreWeave",
+    tagline: "Specialized GPU cloud for AI workloads",
+    sector: "infra",
+    founded: 2017,
+    stage: "IPO",
+    funding: 14500,
+    hq: "Roseland, NJ",
+    desc: "Hyperscale cloud provider purpose-built for GPU compute. Operates over 45,000 NVIDIA GPUs across 14+ data centers with AI-optimized networking.",
+    thesis: "Hyperscalers under-invest in GPU density. CoreWeave built the playbook for AI-native cloud—high-density GPU racks, InfiniBand networking, and 10-year MSFT contract as anchor.",
+    tech: ["NVIDIA H100/H200 Clusters", "InfiniBand Fabric", "Kubernetes Orchestration", "Slurm"],
+    investors: ["Coatue", "Magnetar", "Microsoft", "NVIDIA"],
+    momentum: 10, moat: 6, market: 10,
+    keyMetric: "$1.9B revenue (2023), $7.5B contracted backlog",
+    risks: "Capital intensity; customer concentration (Microsoft); commodity GPU cloud pressure",
+    catalysts: "IPO execution; model training demand surge; sovereign AI contracts",
+  },
+  {
+    id: 7,
+    name: "Together AI",
+    tagline: "Open-source AI inference and training platform",
+    sector: "infra",
+    founded: 2022,
+    stage: "Series B",
+    funding: 225,
+    hq: "San Francisco, CA",
+    desc: "Provides a cloud platform for running, fine-tuning and training open-source LLMs with a developer-first API layer and competitive inference pricing.",
+    thesis: "Open-source models commoditize frontier AI, but running them at scale requires specialized infra. Together captures developers who need flexible, cheap inference without vendor lock-in.",
+    tech: ["FlashAttention", "Inference Optimization", "Model Parallelism", "Fine-tuning APIs"],
+    investors: ["Kleiner Perkins", "Salesforce Ventures", "NVIDIA", "Emergence Capital"],
+    momentum: 8, moat: 5, market: 9,
+    keyMetric: "500+ models served, $100M+ ARR run-rate",
+    risks: "Margin compression as inference commoditizes; Groq/Fireworks competition",
+    catalysts: "Open-source model quality convergence with frontier; enterprise fine-tuning demand",
+  },
+  {
+    id: 8,
+    name: "Groq",
+    tagline: "LPU inference chip and cloud service",
+    sector: "infra",
+    founded: 2016,
+    stage: "Series D",
+    funding: 1060,
+    hq: "Mountain View, CA",
+    desc: "Designed the Language Processing Unit (LPU), a deterministic ASIC for ultra-low-latency LLM inference. Operates GroqCloud as a public inference API.",
+    thesis: "Inference latency is UX. GPUs are optimized for throughput, not latency. The LPU's SIMD architecture eliminates memory bandwidth bottlenecks for sequential token generation.",
+    tech: ["LPU (Language Processing Unit)", "Deterministic Execution", "Tensor Streaming Processor", "GroqCloud"],
+    investors: ["Tiger Global", "Battery Ventures", "Neuberger Berman", "Samsung"],
+    momentum: 9, moat: 8, market: 9,
+    keyMetric: "750 tokens/sec per chip (world's fastest inference, 2024)",
+    risks: "Training market lock-out; GroqChip supply constraints",
+    catalysts: "Real-time AI applications; voice/agentic AI latency requirements",
+  },
+  {
+    id: 9,
+    name: "Weka",
+    tagline: "AI-native data platform for GPU clusters",
+    sector: "infra",
+    founded: 2013,
+    stage: "Series E",
+    funding: 280,
+    hq: "Campbell, CA",
+    desc: "Parallel file system and data management platform optimized for feeding data to GPU clusters at AI training speeds without starving accelerators.",
+    thesis: "Storage I/O is the silent bottleneck in AI training. Traditional NFS/HDFS can't keep H100 clusters fed. WEKA's WekaFS achieves NVMe-over-fabric-like throughput at petabyte scale.",
+    tech: ["WekaFS", "Parallel File System", "NVMe-oF", "Data Pipeline Orchestration"],
+    investors: ["Nvidia", "NetApp", "Hitachi Ventures", "Qualcomm Ventures"],
+    momentum: 7, moat: 7, market: 8,
+    keyMetric: "10 TB/s aggregate throughput per cluster",
+    risks: "Competition from AWS FSx/Google Filestore; OEM substitution",
+    catalysts: "AI training cluster buildout; video/multimodal dataset explosion",
+  },
+  {
+    id: 10,
+    name: "Lambda Labs",
+    tagline: "GPU cloud and workstations for AI researchers",
+    sector: "infra",
+    founded: 2012,
+    stage: "Series C",
+    funding: 520,
+    hq: "San Francisco, CA",
+    desc: "Provides on-demand and reserved GPU cloud instances plus AI workstations for researchers and enterprises training and fine-tuning AI models.",
+    thesis: "Researchers need raw GPU access without enterprise sales friction. Lambda's developer-friendly pricing and deep NVIDIA relationship built a loyal base before the AI bubble.",
+    tech: ["H100/A100 Clusters", "On-Demand GPU Instances", "Lambda Workstations", "1-Click Jupyter"],
+    investors: ["Thomas Tull", "Gradient Ventures", "Razer"],
+    momentum: 7, moat: 4, market: 8,
+    keyMetric: "$300M+ ARR, 10,000+ customers",
+    risks: "Undifferentiated vs CoreWeave/AWS; margin erosion as GPU prices normalize",
+    catalysts: "Democratized AI development; university and national lab contracts",
+  },
+
+  // ── SEMICONDUCTORS ────────────────────────────────────────────────────────
+  {
+    id: 11,
+    name: "Tenstorrent",
+    tagline: "RISC-V AI processors and open ecosystem",
+    sector: "semi",
+    founded: 2016,
+    stage: "Series C",
+    funding: 693,
+    hq: "Austin, TX",
+    desc: "Designs AI accelerators using RISC-V cores with a novel mesh-based architecture. Open-source toolchain strategy aims to commoditize AI silicon.",
+    thesis: "GPU monopoly is broken by open silicon. Tenstorrent's open RISC-V architecture + Metalium SDK enables a developer ecosystem that routes around NVIDIA's CUDA lock-in.",
+    tech: ["Wormhole ASIC", "RISC-V Architecture", "Metalium SDK", "Mesh NoC", "Open-Source"],
+    investors: ["Hyundai", "LG Electronics", "Fidelity", "Eclipse"],
+    momentum: 8, moat: 7, market: 9,
+    keyMetric: "n300 card: 512 TFLOPS BF16 at 160W",
+    risks: "Software ecosystem maturity vs CUDA; customer validation timelines",
+    catalysts: "RISC-V momentum; geopolitical need for non-US AI chips; Jim Keller pedigree",
+  },
+  {
+    id: 12,
+    name: "Cerebras Systems",
+    tagline: "Wafer-scale AI engine",
+    sector: "semi",
+    founded: 2016,
+    stage: "Pre-IPO",
+    funding: 720,
+    hq: "Sunnyvale, CA",
+    desc: "Manufactures the Wafer Scale Engine (WSE-3), the largest chip ever built at 900,000 AI cores on a single 46,225 mm² die, eliminating inter-chip communication.",
+    thesis: "Chip-to-chip communication is the fundamental scaling limit. The WSE eliminates the network entirely for training, achieving 4× faster training vs A100 clusters on transformers.",
+    tech: ["Wafer Scale Engine (WSE-3)", "MemoryX", "SwarmX", "CS-3 System"],
+    investors: ["Benchmark", "Foundation Capital", "Coatue", "Eclipse"],
+    momentum: 8, moat: 9, market: 8,
+    keyMetric: "125 PFLOPS per WSE-3; 44 GB SRAM on-chip",
+    risks: "Yield-based cost structure; limited market fit beyond frontier training",
+    catalysts: "IPO timing; sovereign AI compute national programs; science/simulation workloads",
+  },
+  {
+    id: 13,
+    name: "Etched",
+    tagline: "Transformer ASIC — hardware-specialized for attention",
+    sector: "semi",
+    founded: 2022,
+    stage: "Seed",
+    funding: 120,
+    hq: "Cupertino, CA",
+    desc: "Building a chip where the transformer architecture is etched directly into silicon, achieving 10-100× throughput vs GPUs by eliminating programmability overhead.",
+    thesis: "If transformers are the final AI architecture, building a transformer-only ASIC is the most efficient compute path. Bet on architectural stability to buy 10× hardware specialization.",
+    tech: ["Transformer ASIC", "Attention Engine", "Fixed-Function Logic", "TSMC N3"],
+    investors: ["Primary Venture Partners", "Peter Thiel", "Eric Schmidt"],
+    momentum: 7, moat: 6, market: 8,
+    keyMetric: "500K tokens/sec claimed throughput (Sohu chip)",
+    risks: "Architectural bet risk (post-transformer models); very early stage",
+    catalysts: "Continued transformer dominance; frontier inference cost pressure",
+  },
+  {
+    id: 14,
+    name: "d-Matrix",
+    tagline: "Digital in-memory computing for LLM inference",
+    sector: "semi",
+    founded: 2019,
+    stage: "Series B",
+    funding: 160,
+    hq: "Santa Clara, CA",
+    desc: "Combines SRAM compute-in-memory with a digital architecture to deliver high-bandwidth LLM inference at a fraction of GPU power, targeting edge and data-center inference.",
+    thesis: "Moving computation to where data lives eliminates the DRAM bandwidth wall. Digital CIM avoids analog noise issues while achieving 10× energy efficiency vs GPU-based inference.",
+    tech: ["Digital In-Memory Compute (DIMC)", "SRAM CIM", "Nighthawk Chip", "Inference SoC"],
+    investors: ["Microsoft", "Playground Global", "Coatue", "SK Hynix"],
+    momentum: 7, moat: 7, market: 8,
+    keyMetric: "100 TOPS/W efficiency target at 7nm",
+    risks: "SRAM density limits at scale; competing HBM-near-memory solutions",
+    catalysts: "Inference cost spiral; edge AI proliferation; SK Hynix partnership leverage",
+  },
+  {
+    id: 15,
+    name: "SambaNova Systems",
+    tagline: "Reconfigurable dataflow AI chip + cloud",
+    sector: "semi",
+    founded: 2017,
+    stage: "Series D",
+    funding: 1100,
+    hq: "Palo Alto, CA",
+    desc: "Builds the Reconfigurable Dataflow Unit (RDU), a CGRA-based AI chip optimized for both training and inference. Sells SambaNova Cloud for enterprise AI.",
+    thesis: "Reconfigurable hardware at the dataflow level captures efficiency gains without FPGA-style programming complexity. Full-stack (chip + software + cloud) enables enterprise go-to-market.",
+    tech: ["Reconfigurable Dataflow Unit (RDU)", "CGRA", "SambaFlow SDK", "SambaNova Cloud"],
+    investors: ["SoftBank", "BlackRock", "Intel Capital", "GV"],
+    momentum: 6, moat: 7, market: 7,
+    keyMetric: "SN40L: 1 PFLOPS at INT8, 256 MB on-chip SRAM",
+    risks: "Stiff NVIDIA competition; complex sales cycle for full-stack solution",
+    catalysts: "Government/sovereign AI deployments; regulated industry AI adoption",
+  },
+  {
+    id: 16,
+    name: "Hailo",
+    tagline: "Edge AI inference chips for smart devices",
+    sector: "semi",
+    founded: 2017,
+    stage: "Series C",
+    funding: 219,
+    hq: "Tel Aviv, Israel",
+    desc: "Designs AI inference chips for edge applications—smart cameras, automotive, robotics—delivering cloud-level AI performance at milliwatt power budgets.",
+    thesis: "Latency, privacy, and bandwidth costs will drive inference to the edge. Hailo's structured dataflow architecture delivers >10 TOPS/W for CV and audio models on embedded devices.",
+    tech: ["Hailo-8 / Hailo-15", "Dataflow Architecture", "Hailo AI Software Suite", "Edge Vision"],
+    investors: ["ABB", "Latitude Ventures", "Gil Agmon"],
+    momentum: 7, moat: 6, market: 8,
+    keyMetric: "Hailo-15: 40 TOPS at under 5W",
+    risks: "NXP/Qualcomm competition at edge; design win cycle length",
+    catalysts: "Smart city buildout; automotive ADAS; industrial IoT AI upgrade cycle",
+  },
+];
+
+// ── Compute derived fields ──────────────────────────────────────────────────
+COMPANIES.forEach(c => {
+  c.score = Math.round((c.momentum + c.moat + c.market) / 3 * 10) / 10;
+});
+
+// ── State ──────────────────────────────────────────────────────────────────
+let filter = 'all';
+let search = '';
+let sort = 'score';
+
+function filtered() {
+  let list = COMPANIES.slice();
+  if (filter !== 'all') list = list.filter(c => c.sector === filter);
+  if (search.trim()) {
+    const q = search.toLowerCase();
+    list = list.filter(c =>
+      c.name.toLowerCase().includes(q) ||
+      c.tagline.toLowerCase().includes(q) ||
+      c.desc.toLowerCase().includes(q) ||
+      c.tech.some(t => t.toLowerCase().includes(q)) ||
+      c.investors.some(i => i.toLowerCase().includes(q))
+    );
+  }
+  list.sort((a, b) => {
+    if (sort === 'name')     return a.name.localeCompare(b.name);
+    if (sort === 'funding')  return b.funding - a.funding;
+    if (sort === 'momentum') return b.momentum - a.momentum;
+    if (sort === 'moat')     return b.moat - a.moat;
+    return b.score - a.score;
+  });
+  return list;
+}
+
+function fmtFunding(m) {
+  if (m >= 1000) return '$' + (m/1000).toFixed(1) + 'B';
+  return '$' + m + 'M';
+}
+
+function scoreColor(s) {
+  if (s >= 8.5) return '#22c55e';
+  if (s >= 7)   return '#eab308';
+  return '#f97316';
+}
+
+function sectorAccent(s) {
+  return s === 'photonics' ? 'var(--accent-photo)'
+       : s === 'infra'     ? 'var(--accent-infra)'
+       : 'var(--accent-semi)';
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderHeader() {
+  const list = COMPANIES;
+  document.getElementById('stat-total').textContent = list.length;
+  const totalFunding = list.reduce((a, c) => a + c.funding, 0);
+  document.getElementById('stat-funding').textContent = fmtFunding(totalFunding);
+  const avgScore = (list.reduce((a, c) => a + c.score, 0) / list.length).toFixed(1);
+  document.getElementById('stat-avg').textContent = avgScore;
+}
+
+function renderGrid() {
+  const list = filtered();
+  const grid = document.getElementById('grid');
+  document.getElementById('count').textContent = `Showing ${list.length} of ${COMPANIES.length} companies`;
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><p>No companies match your search.</p></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(c => `
+    <div class="card" data-sector="${c.sector}" data-id="${c.id}" onclick="openModal(${c.id})">
+      <div class="card-top">
+        <div>
+          <div class="card-name">${c.name}</div>
+          <div class="card-sub">${c.tagline}</div>
+        </div>
+        <span class="badge badge-${c.sector}">${c.sector}</span>
+      </div>
+      <p class="card-desc">${c.desc.length > 130 ? c.desc.slice(0,130)+'…' : c.desc}</p>
+      <div class="scores">
+        <div class="score-item">
+          <label>Momentum</label>
+          <div class="bar-track"><div class="bar-fill momentum" style="width:${c.momentum*10}%"></div></div>
+          <div class="score-val" style="color:var(--accent-photo)">${c.momentum}/10</div>
+        </div>
+        <div class="score-item">
+          <label>Moat</label>
+          <div class="bar-track"><div class="bar-fill moat" style="width:${c.moat*10}%"></div></div>
+          <div class="score-val" style="color:var(--accent-semi)">${c.moat}/10</div>
+        </div>
+        <div class="score-item">
+          <label>Market</label>
+          <div class="bar-track"><div class="bar-fill market" style="width:${c.market*10}%"></div></div>
+          <div class="score-val" style="color:var(--accent-infra)">${c.market}/10</div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="meta-item">Stage: <span>${c.stage}</span></div>
+        <div class="meta-item">Funding: <span>${fmtFunding(c.funding)}</span></div>
+        <div class="meta-item">HQ: <span>${c.hq}</span></div>
+        <div class="meta-item">Score: <span style="color:${scoreColor(c.score)}">${c.score}</span></div>
+      </div>
+      <div class="tags">${c.tech.slice(0,4).map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+// ── Modal ──────────────────────────────────────────────────────────────────
+function openModal(id) {
+  const c = COMPANIES.find(x => x.id === id);
+  const accent = sectorAccent(c.sector);
+  document.getElementById('modal-body').innerHTML = `
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div class="modal-name">${c.name}</div>
+        <span class="badge badge-${c.sector}">${c.sector}</span>
+      </div>
+      <div class="modal-tagline">${c.tagline}</div>
+    </div>
+
+    <div class="big-scores">
+      <div class="big-score bs-momentum">
+        <div class="bs-val">${c.momentum}</div>
+        <div class="bs-lbl">Momentum</div>
+      </div>
+      <div class="big-score bs-moat">
+        <div class="bs-val">${c.moat}</div>
+        <div class="bs-lbl">Moat</div>
+      </div>
+      <div class="big-score bs-market">
+        <div class="bs-val">${c.market}</div>
+        <div class="bs-lbl">Market</div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h3>Investment Thesis</h3>
+      <p>${c.thesis}</p>
+    </div>
+
+    <div class="detail-grid" style="margin-bottom:20px">
+      <div class="detail-cell"><div class="d-lbl">Stage</div><div class="d-val">${c.stage}</div></div>
+      <div class="detail-cell"><div class="d-lbl">Total Funding</div><div class="d-val" style="color:${accent}">${fmtFunding(c.funding)}</div></div>
+      <div class="detail-cell"><div class="d-lbl">Founded</div><div class="d-val">${c.founded}</div></div>
+      <div class="detail-cell"><div class="d-lbl">HQ</div><div class="d-val">${c.hq}</div></div>
+    </div>
+
+    <div class="modal-section">
+      <h3>Key Metric</h3>
+      <p style="color:${accent};font-weight:600">${c.keyMetric}</p>
+    </div>
+
+    <div class="modal-section">
+      <h3>Technology</h3>
+      <div class="tags">${c.tech.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+
+    <div class="modal-section">
+      <h3>Key Investors</h3>
+      <div class="investors-list">${c.investors.map(i => `<span class="inv-badge">${i}</span>`).join('')}</div>
+    </div>
+
+    <div class="modal-section">
+      <h3>Catalysts</h3>
+      <p>${c.catalysts}</p>
+    </div>
+
+    <div class="modal-section">
+      <h3>Risks</h3>
+      <p style="color:#f87171">${c.risks}</p>
+    </div>
+  `;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+document.getElementById('modal-close').onclick = () => {
+  document.getElementById('modal-overlay').classList.remove('open');
+};
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay'))
+    document.getElementById('modal-overlay').classList.remove('open');
+});
+
+// ── Controls ───────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    filter = tab.dataset.filter;
+    document.querySelectorAll('.tab').forEach(t => {
+      t.className = 'tab';
+    });
+    tab.className = `tab active-${filter === 'all' ? 'all' : filter}`;
+    renderGrid();
+  });
+});
+
+document.getElementById('search').addEventListener('input', e => {
+  search = e.target.value;
+  renderGrid();
+});
+
+document.getElementById('sort').addEventListener('change', e => {
+  sort = e.target.value;
+  renderGrid();
+});
+
+// ── Init ───────────────────────────────────────────────────────────────────
+renderHeader();
+renderGrid();
+</script>
+</body>
+</html>
